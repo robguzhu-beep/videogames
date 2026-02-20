@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="es" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Anime Boxing Arena</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Bangers&family=Noto+Sans+JP:wght@400;700&display=swap');
+    
+    html, body { 
+      height: 100%; 
+      margin: 0; 
+      overflow: hidden;
+      touch-action: none;
+    }
+    
+    .game-font { font-family: 'Bangers', cursive; }
+    .jp-font { font-family: 'Noto Sans JP', sans-serif; }
+    
+    @keyframes breathe {
+      0%, 100% { transform: scaleY(1); }
+      50% { transform: scaleY(1.02); }
+    }
+    
+    @keyframes punch {
+      0% { transform: translateX(0) rotate(0deg); }
+      50% { transform: translateX(40px) rotate(10deg); }
+      100% { transform: translateX(0) rotate(0deg); }
+    }
+    
+    @keyframes punchLeft {
+      0% { transform: translateX(0) rotate(0deg); }
+      50% { transform: translateX(-40px) rotate(-10deg); }
+      100% { transform: translateX(0) rotate(0deg); }
+    }
+    
+    @keyframes uppercut {
+      0% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-30px) rotate(-20deg); }
+      100% { transform: translateY(0) rotate(0deg); }
+    }
+    
+    @keyframes block {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(0.95); }
+    }
+    
+    @keyframes dodge {
+      0% { transform: translateX(0); }
+      50% { transform: translateX(30px); }
+      100% { transform: translateX(0); }
+    }
+    
+    @keyframes dodgeLeft {
+      0% { transform: translateX(0); }
+      50% { transform: translateX(-30px); }
+      100% { transform: translateX(0); }
+    }
+    
+    @keyframes duck {
+      0%, 100% { transform: translateY(0) scaleY(1); }
+      50% { transform: translateY(20px) scaleY(0.7); }
+    }
+    
+    @keyframes jump {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-50px); }
+    }
+    
+    @keyframes hit {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(2) hue-rotate(30deg); }
+    }
+    
+    @keyframes crowdWave {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    
+    @keyframes spotlightPulse {
+      0%, 100% { opacity: 0.3; }
+      50% { opacity: 0.5; }
+    }
+    
+    .breathing { animation: breathe 2s ease-in-out infinite; }
+    .punching { animation: punch 0.3s ease-out; }
+    .punching-left { animation: punchLeft 0.3s ease-out; }
+    .uppercutting { animation: uppercut 0.4s ease-out; }
+    .blocking { animation: block 0.3s ease-out; }
+    .dodging { animation: dodge 0.3s ease-out; }
+    .dodging-left { animation: dodgeLeft 0.3s ease-out; }
+    .ducking { animation: duck 0.4s ease-out; }
+    .jumping { animation: jump 0.5s ease-out; }
+    .getting-hit { animation: hit 0.2s ease-out; }
+    
+    .btn-action {
+      transition: all 0.1s ease;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    
+    .btn-action:active {
+      transform: scale(0.9);
+    }
+    
+    .health-bar {
+      transition: width 0.3s ease;
+    }
+    
+    .ring-rope {
+      background: linear-gradient(90deg, #fff 0%, #fff 70%, transparent 70%, transparent 100%);
+      background-size: 20px 100%;
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full bg-gray-900">
+  <div id="app" class="h-full w-full flex flex-col"><!-- Pantalla de selección de personajes -->
+   <div id="character-select" class="h-full w-full flex flex-col items-center justify-center p-4" style="background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);">
+    <h1 id="game-title" class="game-font text-4xl md:text-6xl text-yellow-400 mb-4 text-center" style="text-shadow: 4px 4px 0 #e53e3e, 6px 6px 0 #000;">ANIME BOXING ARENA</h1>
+    <p class="jp-font text-white text-lg mb-6">アニメボクシングアリーナ</p>
+    <div class="w-full max-w-4xl">
+     <div class="grid grid-cols-2 gap-8 mb-6"><!-- Player 1 Selection -->
+      <div class="text-center">
+       <h2 class="game-font text-2xl text-blue-400 mb-3">JUGADOR 1</h2>
+       <div id="p1-fighters" class="grid grid-cols-2 gap-2"></div>
+      </div><!-- Player 2 Selection -->
+      <div class="text-center">
+       <h2 class="game-font text-2xl text-red-400 mb-3">JUGADOR 2</h2>
+       <div id="p2-fighters" class="grid grid-cols-2 gap-2"></div>
+      </div>
+     </div><button id="start-btn" class="w-full py-4 game-font text-3xl bg-gradient-to-r from-yellow-500 to-orange-500 text-white rounded-xl hover:from-yellow-400 hover:to-orange-400 transition-all transform hover:scale-105" style="text-shadow: 2px 2px 0 #000;"> ¡PELEAR! </button>
+    </div>
+   </div><!-- Pantalla de juego -->
+   <div id="game-screen" class="h-full w-full hidden flex-col" style="background: linear-gradient(180deg, #1a1a2e 0%, #2d1b4e 100%);"><!-- HUD superior -->
+    <div class="flex justify-between items-center p-2 bg-black/50">
+     <div class="flex-1">
+      <div class="flex items-center gap-2"><span id="p1-name" class="game-font text-blue-400 text-sm"></span>
+       <div class="flex-1 h-6 bg-gray-800 rounded-full overflow-hidden border-2 border-blue-500">
+        <div id="p1-health" class="health-bar h-full bg-gradient-to-r from-green-500 to-green-400" style="width: 100%"></div>
+       </div>
+      </div>
+     </div>
+     <div class="px-4"><span id="timer" class="game-font text-3xl text-yellow-400">99</span>
+     </div>
+     <div class="flex-1">
+      <div class="flex items-center gap-2">
+       <div class="flex-1 h-6 bg-gray-800 rounded-full overflow-hidden border-2 border-red-500">
+        <div id="p2-health" class="health-bar h-full bg-gradient-to-r from-green-400 to-green-500 ml-auto" style="width: 100%"></div>
+       </div><span id="p2-name" class="game-font text-red-400 text-sm"></span>
+      </div>
+     </div>
+    </div><!-- Arena de combate -->
+    <div id="arena" class="flex-1 relative overflow-hidden"><!-- Público de fondo -->
+     <div id="crowd" class="absolute inset-x-0 top-0 h-32 flex items-end justify-center gap-1 overflow-hidden"></div><!-- Spotlight effects -->
+     <div class="absolute inset-0 pointer-events-none">
+      <div class="absolute top-0 left-1/4 w-32 h-full bg-gradient-to-b from-yellow-500/20 to-transparent" style="animation: spotlightPulse 2s infinite;"></div>
+      <div class="absolute top-0 right-1/4 w-32 h-full bg-gradient-to-b from-yellow-500/20 to-transparent" style="animation: spotlightPulse 2s infinite 1s;"></div>
+     </div><!-- Ring -->
+     <div class="absolute bottom-0 left-0 right-0 h-3/5"><!-- Ring floor -->
+      <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-11/12 h-4/5 bg-gradient-to-b from-gray-300 to-gray-400 rounded-lg" style="transform: perspective(500px) rotateX(10deg) translateX(-50%); box-shadow: 0 10px 30px rgba(0,0,0,0.5);"><!-- Ring canvas -->
+       <div class="absolute inset-4 bg-gradient-to-br from-blue-200 to-blue-100 rounded">
+        <div class="absolute inset-8 border-4 border-red-600 rounded"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-20 h-20 rounded-full border-4 border-red-600"></div>
+       </div>
+      </div><!-- Ropes -->
+      <div class="absolute bottom-1/3 left-8 right-8 h-1 bg-white ring-rope"></div>
+      <div class="absolute bottom-2/5 left-8 right-8 h-1 bg-red-500"></div>
+      <div class="absolute bottom-1/2 left-8 right-8 h-1 bg-white ring-rope"></div><!-- Corner posts -->
+      <div class="absolute bottom-1/5 left-8 w-4 h-32 bg-gradient-to-r from-red-700 to-red-500 rounded-t-full"></div>
+      <div class="absolute bottom-1/5 right-8 w-4 h-32 bg-gradient-to-r from-blue-700 to-blue-500 rounded-t-full"></div>
+     </div><!-- Fighters -->
+     <div id="fighter1" class="absolute bottom-24 left-1/4 breathing"></div>
+     <div id="fighter2" class="absolute bottom-24 right-1/4 breathing"></div><!-- Hit effects -->
+     <div id="hit-effect" class="absolute pointer-events-none hidden">
+      <svg width="80" height="80" viewbox="0 0 80 80"><text x="40" y="50" text-anchor="middle" class="game-font" fill="#ffff00" font-size="40" stroke="#ff0000" stroke-width="2">
+        POW!
+       </text>
+      </svg>
+     </div>
+    </div><!-- Controles -->
+    <div class="grid grid-cols-2 gap-2 p-2 bg-black/80"><!-- Player 1 Controls -->
+     <div class="grid grid-cols-3 gap-1"><button data-player="1" data-action="punch" class="btn-action bg-red-600 hover:bg-red-500 text-white py-3 rounded-lg game-font text-xs"> GOLPE </button> <button data-player="1" data-action="uppercut" class="btn-action bg-orange-600 hover:bg-orange-500 text-white py-3 rounded-lg game-font text-xs"> GANCHO </button> <button data-player="1" data-action="block" class="btn-action bg-blue-600 hover:bg-blue-500 text-white py-3 rounded-lg game-font text-xs"> DEFENDER </button> <button data-player="1" data-action="dodge" class="btn-action bg-purple-600 hover:bg-purple-500 text-white py-3 rounded-lg game-font text-xs"> ESQUIVAR </button> <button data-player="1" data-action="duck" class="btn-action bg-teal-600 hover:bg-teal-500 text-white py-3 rounded-lg game-font text-xs"> ABAJO </button> <button data-player="1" data-action="jump" class="btn-action bg-green-600 hover:bg-green-500 text-white py-3 rounded-lg game-font text-xs"> SALTO </button>
+     </div><!-- Player 2 Controls -->
+     <div class="grid grid-cols-3 gap-1"><button data-player="2" data-action="punch" class="btn-action bg-red-600 hover:bg-red-500 text-white py-3 rounded-lg game-font text-xs"> GOLPE </button> <button data-player="2" data-action="uppercut" class="btn-action bg-orange-600 hover:bg-orange-500 text-white py-3 rounded-lg game-font text-xs"> GANCHO </button> <button data-player="2" data-action="block" class="btn-action bg-blue-600 hover:bg-blue-500 text-white py-3 rounded-lg game-font text-xs"> DEFENDER </button> <button data-player="2" data-action="dodge" class="btn-action bg-purple-600 hover:bg-purple-500 text-white py-3 rounded-lg game-font text-xs"> ESQUIVAR </button> <button data-player="2" data-action="duck" class="btn-action bg-teal-600 hover:bg-teal-500 text-white py-3 rounded-lg game-font text-xs"> ABAJO </button> <button data-player="2" data-action="jump" class="btn-action bg-green-600 hover:bg-green-500 text-white py-3 rounded-lg game-font text-xs"> SALTO </button>
+     </div>
+    </div>
+   </div><!-- Pantalla de victoria -->
+   <div id="victory-screen" class="h-full w-full hidden flex-col items-center justify-center" style="background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);">
+    <h1 id="winner-text" class="game-font text-4xl md:text-6xl text-yellow-400 mb-4 text-center" style="text-shadow: 4px 4px 0 #e53e3e, 6px 6px 0 #000;"></h1>
+    <p class="jp-font text-white text-2xl mb-8">勝利！</p><button id="rematch-btn" class="px-8 py-4 game-font text-2xl bg-gradient-to-r from-yellow-500 to-orange-500 text-white rounded-xl hover:from-yellow-400 hover:to-orange-400 transition-all"> REVANCHA </button>
+   </div>
+  </div>
+  <script>
+    // Config y SDK
+    const defaultConfig = {
+      game_title: 'ANIME BOXING ARENA'
+    };
+    
+    // Personajes
+    const fighters = [
+      {
+        id: 'ryu',
+        name: 'RYU',
+        nameJp: '龍',
+        color: '#3b82f6',
+        hairColor: '#1e3a5f',
+        skinColor: '#f5d0b0',
+        pantsColor: '#ffffff',
+        glovesColor: '#dc2626',
+        speed: 5,
+        power: 8,
+        defense: 7
+      },
+      {
+        id: 'sakura',
+        name: 'SAKURA',
+        nameJp: '桜',
+        color: '#ec4899',
+        hairColor: '#ff69b4',
+        skinColor: '#ffecd2',
+        pantsColor: '#ffffff',
+        glovesColor: '#ec4899',
+        speed: 9,
+        power: 6,
+        defense: 5
+      },
+      {
+        id: 'ken',
+        name: 'KEN',
+        nameJp: '拳',
+        color: '#ef4444',
+        hairColor: '#fbbf24',
+        skinColor: '#f5d0b0',
+        pantsColor: '#dc2626',
+        glovesColor: '#fbbf24',
+        speed: 7,
+        power: 8,
+        defense: 5
+      },
+      {
+        id: 'akira',
+        name: 'AKIRA',
+        nameJp: '明',
+        color: '#8b5cf6',
+        hairColor: '#4c1d95',
+        skinColor: '#e8c4a0',
+        pantsColor: '#1f2937',
+        glovesColor: '#8b5cf6',
+        speed: 6,
+        power: 9,
+        defense: 6
+      }
+    ];
+    
+    // Estado del juego
+    let gameState = {
+      screen: 'select',
+      player1: { fighter: null, health: 100, blocking: false, ducking: false, jumping: false },
+      player2: { fighter: null, health: 100, blocking: false, ducking: false, jumping: false },
+      timer: 99,
+      timerInterval: null
+    };
+    
+    // Crear SVG del personaje anime
+    function createFighterSVG(fighter, facing = 'right') {
+      const scale = facing === 'left' ? -1 : 1;
+      const translateX = facing === 'left' ? 120 : 0;
+      
+      return `
+        <svg width="120" height="180" viewBox="0 0 120 180" style="transform: scaleX(${scale});">
+          <!-- Shadow -->
+          <ellipse cx="60" cy="175" rx="30" ry="5" fill="rgba(0,0,0,0.3)"/>
+          
+          <!-- Legs -->
+          <rect x="40" y="130" width="15" height="45" rx="5" fill="${fighter.skinColor}"/>
+          <rect x="65" y="130" width="15" height="45" rx="5" fill="${fighter.skinColor}"/>
+          
+          <!-- Shoes -->
+          <rect x="38" y="165" width="18" height="10" rx="3" fill="#1f2937"/>
+          <rect x="64" y="165" width="18" height="10" rx="3" fill="#1f2937"/>
+          
+          <!-- Pants/Shorts -->
+          <rect x="35" y="115" width="50" height="25" rx="5" fill="${fighter.pantsColor}"/>
+          
+          <!-- Body/Torso -->
+          <rect x="30" y="70" width="60" height="50" rx="10" fill="${fighter.skinColor}"/>
+          
+          <!-- Tank top/shirt -->
+          <rect x="32" y="72" width="56" height="40" rx="8" fill="${fighter.color}"/>
+          
+          <!-- Neck -->
+          <rect x="50" y="55" width="20" height="20" rx="5" fill="${fighter.skinColor}"/>
+          
+          <!-- Head -->
+          <ellipse cx="60" cy="40" rx="28" ry="30" fill="${fighter.skinColor}"/>
+          
+          <!-- Hair -->
+          <ellipse cx="60" cy="25" rx="30" ry="20" fill="${fighter.hairColor}"/>
+          <path d="M30 35 Q40 15 60 10 Q80 15 90 35" fill="${fighter.hairColor}"/>
+          
+          <!-- Eyes (anime style) -->
+          <ellipse cx="48" cy="40" rx="8" ry="10" fill="white"/>
+          <ellipse cx="72" cy="40" rx="8" ry="10" fill="white"/>
+          <ellipse cx="50" cy="42" rx="5" ry="6" fill="#1f2937"/>
+          <ellipse cx="74" cy="42" rx="5" ry="6" fill="#1f2937"/>
+          <ellipse cx="51" cy="40" rx="2" ry="2" fill="white"/>
+          <ellipse cx="75" cy="40" rx="2" ry="2" fill="white"/>
+          
+          <!-- Eyebrows -->
+          <rect x="42" y="28" width="14" height="3" rx="1" fill="${fighter.hairColor}"/>
+          <rect x="66" y="28" width="14" height="3" rx="1" fill="${fighter.hairColor}"/>
+          
+          <!-- Nose -->
+          <path d="M58 45 L60 52 L62 45" stroke="${fighter.hairColor}" stroke-width="2" fill="none"/>
+          
+          <!-- Mouth -->
+          <path d="M52 58 Q60 62 68 58" stroke="#c53030" stroke-width="2" fill="none"/>
+          
+          <!-- Arms -->
+          <rect x="5" y="75" width="30" height="12" rx="6" fill="${fighter.skinColor}"/>
+          <rect x="85" y="75" width="30" height="12" rx="6" fill="${fighter.skinColor}"/>
+          
+          <!-- Gloves -->
+          <circle cx="12" cy="81" r="15" fill="${fighter.glovesColor}"/>
+          <circle cx="108" cy="81" r="15" fill="${fighter.glovesColor}"/>
+          <path d="M5 75 L8 70 M10 75 L13 70" stroke="${fighter.glovesColor}" stroke-width="3"/>
+          <path d="M110 75 L107 70 M115 75 L112 70" stroke="${fighter.glovesColor}" stroke-width="3"/>
+          
+          <!-- Name badge -->
+          <rect x="35" y="95" width="50" height="15" rx="3" fill="rgba(0,0,0,0.5)"/>
+          <text x="60" y="106" text-anchor="middle" fill="white" font-size="10" font-family="'Noto Sans JP', sans-serif">${fighter.nameJp}</text>
+        </svg>
+      `;
+    }
+    
+    // Crear tarjeta de selección
+    function createFighterCard(fighter, player) {
+      const card = document.createElement('button');
+      card.className = `p-2 rounded-lg border-2 border-transparent hover:border-yellow-400 transition-all bg-gray-800/80`;
+      card.dataset.fighter = fighter.id;
+      card.dataset.player = player;
+      
+      card.innerHTML = `
+        <div class="flex flex-col items-center">
+          <div class="w-16 h-20 flex items-center justify-center">
+            ${createFighterSVG(fighter, 'right')}
+          </div>
+          <span class="game-font text-white text-xs mt-1">${fighter.name}</span>
+          <div class="flex gap-1 mt-1">
+            <span class="text-xs text-yellow-400">⚡${fighter.speed}</span>
+            <span class="text-xs text-red-400">💪${fighter.power}</span>
+          </div>
+        </div>
+      `;
+      
+      card.addEventListener('click', () => selectFighter(fighter, player));
+      card.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        selectFighter(fighter, player);
+      });
+      
+      return card;
+    }
+    
+    // Seleccionar personaje
+    function selectFighter(fighter, player) {
+      const container = document.getElementById(`p${player}-fighters`);
+      container.querySelectorAll('button').forEach(btn => {
+        btn.classList.remove('border-yellow-400', 'bg-yellow-400/20');
+        btn.classList.add('border-transparent');
+      });
+      
+      const selectedBtn = container.querySelector(`[data-fighter="${fighter.id}"]`);
+      if (selectedBtn) {
+        selectedBtn.classList.remove('border-transparent');
+        selectedBtn.classList.add('border-yellow-400', 'bg-yellow-400/20');
+      }
+      
+      if (player === '1') {
+        gameState.player1.fighter = fighter;
+      } else {
+        gameState.player2.fighter = fighter;
+      }
+    }
+    
+    // Crear público
+    function createCrowd() {
+      const crowd = document.getElementById('crowd');
+      crowd.innerHTML = '';
+      
+      const colors = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b', '#8b5cf6', '#ec4899'];
+      
+      for (let i = 0; i < 40; i++) {
+        const person = document.createElement('div');
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        const delay = Math.random() * 2;
+        
+        person.innerHTML = `
+          <svg width="20" height="30" viewBox="0 0 20 30" style="animation: crowdWave ${1 + Math.random()}s ease-in-out infinite ${delay}s;">
+            <circle cx="10" cy="8" r="6" fill="#f5d0b0"/>
+            <rect x="5" y="14" width="10" height="16" rx="3" fill="${color}"/>
+          </svg>
+        `;
+        
+        crowd.appendChild(person);
+      }
+    }
+    
+    // Iniciar juego
+    function startGame() {
+      if (!gameState.player1.fighter || !gameState.player2.fighter) {
+        // Selección predeterminada si no eligieron
+        if (!gameState.player1.fighter) gameState.player1.fighter = fighters[0];
+        if (!gameState.player2.fighter) gameState.player2.fighter = fighters[1];
+      }
+      
+      gameState.player1.health = 100;
+      gameState.player2.health = 100;
+      gameState.player1.blocking = false;
+      gameState.player2.blocking = false;
+      gameState.timer = 99;
+      
+      document.getElementById('character-select').classList.add('hidden');
+      document.getElementById('game-screen').classList.remove('hidden');
+      document.getElementById('game-screen').classList.add('flex');
+      document.getElementById('victory-screen').classList.add('hidden');
+      
+      // Mostrar nombres
+      document.getElementById('p1-name').textContent = gameState.player1.fighter.name;
+      document.getElementById('p2-name').textContent = gameState.player2.fighter.name;
+      
+      // Renderizar peleadores
+      document.getElementById('fighter1').innerHTML = createFighterSVG(gameState.player1.fighter, 'right');
+      document.getElementById('fighter2').innerHTML = createFighterSVG(gameState.player2.fighter, 'left');
+      
+      // Crear público
+      createCrowd();
+      
+      // Actualizar barras de vida
+      updateHealthBars();
+      
+      // Iniciar temporizador
+      startTimer();
+    }
+    
+    // Temporizador
+    function startTimer() {
+      if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+      
+      gameState.timerInterval = setInterval(() => {
+        gameState.timer--;
+        document.getElementById('timer').textContent = gameState.timer;
+        
+        if (gameState.timer <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+    
+    // Actualizar barras de vida
+    function updateHealthBars() {
+      document.getElementById('p1-health').style.width = `${Math.max(0, gameState.player1.health)}%`;
+      document.getElementById('p2-health').style.width = `${Math.max(0, gameState.player2.health)}%`;
+      
+      // Cambiar color según salud
+      const p1Bar = document.getElementById('p1-health');
+      const p2Bar = document.getElementById('p2-health');
+      
+      if (gameState.player1.health < 30) {
+        p1Bar.className = 'health-bar h-full bg-gradient-to-r from-red-600 to-red-500';
+      } else if (gameState.player1.health < 60) {
+        p1Bar.className = 'health-bar h-full bg-gradient-to-r from-yellow-500 to-yellow-400';
+      }
+      
+      if (gameState.player2.health < 30) {
+        p2Bar.className = 'health-bar h-full bg-gradient-to-r from-red-500 to-red-600 ml-auto';
+      } else if (gameState.player2.health < 60) {
+        p2Bar.className = 'health-bar h-full bg-gradient-to-r from-yellow-400 to-yellow-500 ml-auto';
+      }
+    }
+    
+    // Mostrar efecto de golpe
+    function showHitEffect(x, y, text = 'POW!') {
+      const effect = document.getElementById('hit-effect');
+      effect.style.left = `${x}px`;
+      effect.style.top = `${y}px`;
+      effect.querySelector('text').textContent = text;
+      effect.classList.remove('hidden');
+      
+      setTimeout(() => {
+        effect.classList.add('hidden');
+      }, 300);
+    }
+    
+    // Ejecutar acción
+    function performAction(player, action) {
+      const playerNum = player === '1' ? 1 : 2;
+      const opponent = playerNum === 1 ? 2 : 1;
+      const fighterEl = document.getElementById(`fighter${playerNum}`);
+      const opponentEl = document.getElementById(`fighter${opponent}`);
+      const playerState = playerNum === 1 ? gameState.player1 : gameState.player2;
+      const opponentState = playerNum === 1 ? gameState.player2 : gameState.player1;
+      
+      // Remover animaciones previas
+      fighterEl.className = 'absolute bottom-24 breathing';
+      if (playerNum === 1) {
+        fighterEl.style.left = '25%';
+      } else {
+        fighterEl.style.right = '25%';
+      }
+      
+      // Forzar reflow
+      void fighterEl.offsetWidth;
+      
+      switch(action) {
+        case 'punch':
+          fighterEl.classList.remove('breathing');
+          fighterEl.classList.add(playerNum === 1 ? 'punching' : 'punching-left');
+          
+          if (!opponentState.blocking && !opponentState.ducking && !opponentState.jumping) {
+            const damage = playerState.fighter.power + Math.floor(Math.random() * 5);
+            opponentState.health -= damage;
+            opponentEl.classList.add('getting-hit');
+            
+            const rect = opponentEl.getBoundingClientRect();
+            showHitEffect(rect.left + 30, rect.top + 30, 'POW!');
+            
+            setTimeout(() => opponentEl.classList.remove('getting-hit'), 200);
+          }
+          break;
+          
+        case 'uppercut':
+          fighterEl.classList.remove('breathing');
+          fighterEl.classList.add('uppercutting');
+          
+          if (!opponentState.blocking && !opponentState.jumping) {
+            const damage = playerState.fighter.power + 5 + Math.floor(Math.random() * 8);
+            opponentState.health -= damage;
+            opponentEl.classList.add('getting-hit');
+            
+            const rect = opponentEl.getBoundingClientRect();
+            showHitEffect(rect.left + 30, rect.top, 'UPPERCUT!');
+            
+            setTimeout(() => opponentEl.classList.remove('getting-hit'), 200);
+          }
+          break;
+          
+        case 'block':
+          fighterEl.classList.remove('breathing');
+          fighterEl.classList.add('blocking');
+          playerState.blocking = true;
+          setTimeout(() => {
+            playerState.blocking = false;
+          }, 500);
+          break;
+          
+        case 'dodge':
+          fighterEl.classList.remove('breathing');
+          fighterEl.classList.add(playerNum === 1 ? 'dodging' : 'dodging-left');
+          break;
+          
+        case 'duck':
+          fighterEl.classList.remove('breathing');
+          fighterEl.classList.add('ducking');
+          playerState.ducking = true;
+          setTimeout(() => {
+            playerState.ducking = false;
+          }, 400);
+          break;
+          
+        case 'jump':
+          fighterEl.classList.remove('breathing');
+          fighterEl.classList.add('jumping');
+          playerState.jumping = true;
+          setTimeout(() => {
+            playerState.jumping = false;
+          }, 500);
+          break;
+      }
+      
+      // Restaurar animación de respiración
+      setTimeout(() => {
+        fighterEl.classList.remove('punching', 'punching-left', 'uppercutting', 'blocking', 'dodging', 'dodging-left', 'ducking', 'jumping');
+        fighterEl.classList.add('breathing');
+      }, 400);
+      
+      updateHealthBars();
+      
+      // Verificar victoria
+      if (opponentState.health <= 0) {
+        endGame();
+      }
+    }
+    
+    // Terminar juego
+    function endGame() {
+      if (gameState.timerInterval) {
+        clearInterval(gameState.timerInterval);
+      }
+      
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('victory-screen').classList.remove('hidden');
+      document.getElementById('victory-screen').classList.add('flex');
+      
+      let winner;
+      if (gameState.player1.health > gameState.player2.health) {
+        winner = gameState.player1.fighter;
+        document.getElementById('winner-text').innerHTML = `¡${winner.name} GANA!`;
+      } else if (gameState.player2.health > gameState.player1.health) {
+        winner = gameState.player2.fighter;
+        document.getElementById('winner-text').innerHTML = `¡${winner.name} GANA!`;
+      } else {
+        document.getElementById('winner-text').innerHTML = '¡EMPATE!';
+      }
+    }
+    
+    // Inicializar selección de personajes
+    function initCharacterSelect() {
+      const p1Container = document.getElementById('p1-fighters');
+      const p2Container = document.getElementById('p2-fighters');
+      
+      p1Container.innerHTML = '';
+      p2Container.innerHTML = '';
+      
+      fighters.forEach(fighter => {
+        p1Container.appendChild(createFighterCard(fighter, '1'));
+        p2Container.appendChild(createFighterCard(fighter, '2'));
+      });
+      
+      // Preseleccionar primeros personajes
+      selectFighter(fighters[0], '1');
+      selectFighter(fighters[1], '2');
+    }
+    
+    // Event listeners
+    document.getElementById('start-btn').addEventListener('click', startGame);
+    document.getElementById('start-btn').addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      startGame();
+    });
+    
+    document.getElementById('rematch-btn').addEventListener('click', () => {
+      document.getElementById('victory-screen').classList.add('hidden');
+      document.getElementById('character-select').classList.remove('hidden');
+      initCharacterSelect();
+    });
+    
+    // Controles de acción
+    document.querySelectorAll('.btn-action').forEach(btn => {
+      const handler = (e) => {
+        e.preventDefault();
+        const player = btn.dataset.player;
+        const action = btn.dataset.action;
+        if (player && action) {
+          performAction(player, action);
+        }
+      };
+      
+      btn.addEventListener('click', handler);
+      btn.addEventListener('touchstart', handler);
+    });
+    
+    // SDK de elementos
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (config) => {
+          const title = document.getElementById('game-title');
+          if (title) {
+            title.textContent = config.game_title || defaultConfig.game_title;
+          }
+        },
+        mapToCapabilities: (config) => ({
+          recolorables: [],
+          borderables: [],
+          fontEditable: undefined,
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ['game_title', config.game_title || defaultConfig.game_title]
+        ])
+      });
+    }
+    
+    // Inicializar
+    initCharacterSelect();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9d11dadfe0ab6152',t:'MTc3MTYzMDg4OS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
